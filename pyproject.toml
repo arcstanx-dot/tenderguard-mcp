@@ -1,0 +1,64 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tenderguard-mcp"
+version = "0.1.0"
+description = "MCP server that gives AI agents a deterministic, offline linter for Chinese tender and bid documents. No uploads, no API key, evidence-backed findings."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+authors = [
+    { name = "arcstanx-dot" },
+]
+keywords = [
+    "mcp",
+    "model-context-protocol",
+    "ai-agent",
+    "tender",
+    "bid",
+    "procurement",
+    "compliance",
+    "china",
+    "offline",
+    "document-linter",
+    "claude",
+    "codex",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Natural Language :: Chinese (Simplified)",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Office/Business",
+    "Topic :: Text Processing",
+    "Topic :: Utilities",
+]
+dependencies = ["tenderguard-cn>=0.4.1"]
+
+[project.optional-dependencies]
+pdf = ["tenderguard-cn[pdf]>=0.4.1"]
+docx = ["tenderguard-cn[docx]>=0.4.1"]
+xlsx = ["tenderguard-cn[xlsx]>=0.4.1"]
+all = ["tenderguard-cn[all]>=0.4.1"]
+dev = ["pytest>=8"]
+
+[project.urls]
+Homepage = "https://github.com/arcstanx-dot/tenderguard-mcp"
+Repository = "https://github.com/arcstanx-dot/tenderguard-mcp"
+Issues = "https://github.com/arcstanx-dot/tenderguard-mcp/issues"
+
+[project.scripts]
+tenderguard-mcp = "tenderguard_mcp.server:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
