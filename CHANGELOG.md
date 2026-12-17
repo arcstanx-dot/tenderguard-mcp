@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0 (unreleased)
+## 0.1.0 — 2026-12-17
 
 - MCP stdio server (JSON-RPC 2.0, stdlib only) wrapping the
   tenderguard-cn engine: `initialize`, `ping`, `tools/list`, `tools/call`.

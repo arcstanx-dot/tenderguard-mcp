@@ -28,8 +28,9 @@ TenderGuard MCP 是一个 [MCP](https://modelcontextprotocol.io) Server，
 ## 30 秒接入
 
 ```bash
-pip install tenderguard-mcp        # 自动带上 tenderguard-cn 引擎
-pip install 'tenderguard-mcp[all]' # 再加 PDF/DOCX/XLSX 读取
+# 尚未发布到 PyPI，先从源码安装（引擎 tenderguard-cn 从 PyPI 自动带上）：
+pip install "git+https://github.com/arcstanx-dot/tenderguard-mcp.git"
+pip install "tenderguard-mcp[all] @ git+https://github.com/arcstanx-dot/tenderguard-mcp.git"  # 再加 PDF/DOCX/XLSX 读取
 ```
 
 Claude Desktop（`claude_desktop_config.json`）：

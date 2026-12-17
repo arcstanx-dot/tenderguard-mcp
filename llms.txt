@@ -1,0 +1,49 @@
+# TenderGuard MCP
+
+> MCP server that gives AI agents a deterministic, offline linter for Chinese tender and bid documents. The agent reads the documents; TenderGuard checks the numbers. Every finding cites exact evidence lines on both sides. No uploads, no API key, no model in the checking loop.
+
+## Facts
+
+- Version: 0.1.0 (GitHub Release; not yet on PyPI — install from source, see below)
+- License: MIT
+- Language/runtime: Python >= 3.10; stdlib-only JSON-RPC 2.0 over stdio; only runtime dependency is the `tenderguard-cn` engine (on PyPI)
+- Tests: 26 automated tests
+- Protocol: Model Context Protocol (stdio); works with Claude, Codex, ChatGPT and other MCP hosts
+- Also ships an Agent Skill: `skills/tenderguard-mcp/SKILL.md`
+
+## Tools
+
+- `check_document` — single tender/bid document checks (placeholders, figures-vs-words amounts, formal requirements)
+- `compare_documents` — tender vs. bid item by item, with coverage table and two-sided evidence; supports amendments and extra bid files
+- `diff_revisions` — revision risk diff: after a clarification and a bid revision, reports resolved / newly introduced / persistent / unverifiable risks with before/after evidence. A risk that vanishes only because coverage dropped is "unverified", never "resolved"
+- `demo` — built-in fictional tender/bid pair; verifies the server end to end with no real file
+
+Each call returns a human-readable Markdown report plus `structuredContent` JSON (counts, rule IDs, evidence, coverage) so agents reason over exact numbers.
+
+## Install
+
+```bash
+pip install "git+https://github.com/arcstanx-dot/tenderguard-mcp.git"
+```
+
+Then register `tenderguard-mcp` as a stdio MCP server in the host config (examples in `examples/`).
+
+## Why deterministic rules, not just a prompt
+
+Language models miss exact numeric mismatches (e.g. ¥1,250,000 in figures vs. ¥1,200,000 in words) that can get a bid rejected. Deterministic rules catch them repeatably, offline, with auditable evidence.
+
+## Ecosystem (same maintainer)
+
+- Engine/CLI: https://github.com/arcstanx-dot/tenderguard-cn (189 tests, PyPI)
+- MCP Server + Agent Skill (this repo): https://github.com/arcstanx-dot/tenderguard-mcp
+- Offline desktop GUI: https://github.com/arcstanx-dot/tenderguard-desktop
+- GitHub Action: https://github.com/arcstanx-dot/tenderguard-action
+- FreebieRadar: https://github.com/arcstanx-dot/freebie-radar
+
+## Maintenance
+
+Single maintainer (arcstanx-dot). Bug reports should use synthetic/desensitized samples only. See CHANGELOG.md and CONTRIBUTING.md.
+
+## Limits
+
+Early release; scanned pages are not OCR'd and are reported as incompletely parsed. Mechanical pre-submission check only — not a compliance certification.

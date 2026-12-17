@@ -8,6 +8,7 @@
 
 *The clarification changed. The bid changed. Know which risks disappeared — and which ones your edit just created.*
 
+[![CI](https://github.com/arcstanx-dot/tenderguard-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/arcstanx-dot/tenderguard-mcp/actions/workflows/ci.yml)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-142D46.svg)](pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-0D9488.svg)](LICENSE)
 [![MCP](https://img.shields.io/badge/MCP-stdio-0D9488.svg)](https://modelcontextprotocol.io)
@@ -24,6 +25,16 @@ ChatGPT or any MCP host calls four tools; the checks run **fully
 offline** on the local machine — no uploads, no API key, no model in the
 loop — and every finding cites the exact evidence lines on both sides.
 
+## At a glance
+
+| | |
+| --- | --- |
+| Version | 0.1.0 (GitHub Release; source install, PyPI pending) |
+| Tools | `check_document` · `compare_documents` · `diff_revisions` · `demo` |
+| Tests | 26 automated tests; engine has 189 |
+| Privacy | Fully offline stdio MCP; no uploads, no API key, no model in the checking loop |
+| Machine-readable summary | [`llms.txt`](llms.txt) · [`codemeta.json`](codemeta.json) · [`CITATION.cff`](CITATION.cff) |
+
 ![Real diff_revisions run: over-cap risk resolved, figures-vs-words mismatch newly introduced](docs/terminal-diff.png)
 
 *Real run, not a mockup: `diff_revisions` on a fictional clarification loop — cap lowered ¥1.20M → ¥1.15M by amendment, bid revised ¥1.18M → ¥1.14M but the amount in words left stale. Over-cap risk: resolved. Figures-vs-words mismatch: newly introduced. Both with evidence lines.*
@@ -31,8 +42,9 @@ loop — and every finding cites the exact evidence lines on both sides.
 ## 30-second setup
 
 ```bash
-pip install tenderguard-mcp        # pulls the tenderguard-cn engine
-pip install 'tenderguard-mcp[all]' # + PDF/DOCX/XLSX readers
+# Not on PyPI yet — install from source (pulls the tenderguard-cn engine from PyPI):
+pip install "git+https://github.com/arcstanx-dot/tenderguard-mcp.git"
+pip install "tenderguard-mcp[all] @ git+https://github.com/arcstanx-dot/tenderguard-mcp.git"  # + PDF/DOCX/XLSX readers
 ```
 
 Claude Desktop (`claude_desktop_config.json`):
