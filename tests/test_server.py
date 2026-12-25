@@ -6,6 +6,9 @@ import json
 from tenderguard_mcp.server import handle_message, main, serve
 
 
+INIT = {"capabilities": {}, "clientInfo": {"name": "test", "version": "0"}}
+
+
 def rpc(method, params=None, req_id=1):
     msg = {"jsonrpc": "2.0", "id": req_id, "method": method}
     if params is not None:
@@ -14,7 +17,7 @@ def rpc(method, params=None, req_id=1):
 
 
 def test_initialize_echoes_supported_protocol():
-    resp = rpc("initialize", {"protocolVersion": "2024-11-05", "capabilities": {}})
+    resp = rpc("initialize", {"protocolVersion": "2024-11-05", **INIT})
     result = resp["result"]
     assert result["protocolVersion"] == "2024-11-05"
     assert result["serverInfo"]["name"] == "tenderguard-mcp"
@@ -22,7 +25,7 @@ def test_initialize_echoes_supported_protocol():
 
 
 def test_initialize_falls_back_for_unknown_protocol():
-    resp = rpc("initialize", {"protocolVersion": "1999-01-01"})
+    resp = rpc("initialize", {"protocolVersion": "1999-01-01", **INIT})
     assert resp["result"]["protocolVersion"] == "2024-11-05"
 
 
@@ -37,7 +40,8 @@ def test_ping():
 def test_tools_list_shape():
     tools = rpc("tools/list")["result"]["tools"]
     names = [t["name"] for t in tools]
-    assert names == ["check_document", "compare_documents", "diff_revisions", "demo"]
+    assert names == ["check_document", "compare_documents", "diff_revisions",
+                     "extract_key_fields", "demo"]
     for tool in tools:
         assert tool["description"]
         assert tool["inputSchema"]["type"] == "object"
@@ -58,15 +62,15 @@ def test_tools_call_requires_name():
     assert resp["error"]["code"] == -32602
 
 
-def test_unknown_tool_is_tool_error_not_crash():
+def test_unknown_tool_is_protocol_error_not_crash():
     resp = rpc("tools/call", {"name": "nope", "arguments": {}})
-    assert resp["result"]["isError"] is True
+    assert resp["error"]["code"] == -32602
 
 
 def test_serve_roundtrip_over_stdio():
     frames = [
         {"jsonrpc": "2.0", "id": 1, "method": "initialize",
-         "params": {"protocolVersion": "2025-03-26"}},
+         "params": {"protocolVersion": "2025-03-26", **INIT}},
         {"jsonrpc": "2.0", "method": "notifications/initialized"},
         {"jsonrpc": "2.0", "id": 2, "method": "tools/list"},
         "not json at all",
