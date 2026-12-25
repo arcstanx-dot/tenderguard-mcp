@@ -20,8 +20,9 @@ figures says ¥1,250,000 while the price in words says ¥1,200,000 — and
 that one mismatch can get the whole bid rejected （废标）.
 
 TenderGuard MCP is an [MCP](https://modelcontextprotocol.io) server that
-hands that job to deterministic rules instead of vibes. Claude, Codex,
-ChatGPT or any MCP host calls four tools; the checks run **fully
+hands that job to deterministic rules instead of vibes. Claude, Codex or any MCP host that can launch a local stdio server
+calls five tools (remote-only connectors, e.g. ChatGPT's, cannot
+launch this local server directly); the checks run **fully
 offline** on the local machine — no uploads, no API key, no model in the
 loop — and every finding cites the exact evidence lines on both sides.
 
@@ -29,9 +30,9 @@ loop — and every finding cites the exact evidence lines on both sides.
 
 | | |
 | --- | --- |
-| Version | 0.1.0 (GitHub Release; source install, PyPI pending) |
-| Tools | `check_document` · `compare_documents` · `diff_revisions` · `demo` |
-| Tests | 26 automated tests; engine has 189 |
+| Version | 0.2.0 (unreleased; latest GitHub Release 0.1.0, source install, PyPI pending) |
+| Tools | `check_document` · `compare_documents` · `diff_revisions` · `extract_key_fields` · `demo` |
+| Tests | 55 automated tests; engine has 207 |
 | Privacy | Fully offline stdio MCP; no uploads, no API key, no model in the checking loop |
 | Machine-readable summary | [`llms.txt`](llms.txt) · [`codemeta.json`](codemeta.json) · [`CITATION.cff`](CITATION.cff) |
 
@@ -79,6 +80,7 @@ Ready-made configs live in [`examples/`](examples/).
 | `check_document` | Lint one tender/bid file (path or text): rejection-clause scan, figures-vs-words amounts, consistency conflicts, placeholder leftovers, formal requirements. Role auto-detected. |
 | `compare_documents` | Tender vs bid, item by item: name/number/lot, price vs cap, amounts, duration, validity, deposit, key personnel, placeholders — coverage table + two-sided evidence. Supports amendments, extra bid files, lot pinning, strict mode. |
 | `diff_revisions` | **Revision risk diff**: earlier vs revised bid against the tender (+ clarification). Reports resolved / newly introduced / persistent / unverifiable risks with before/after evidence. A risk that vanishes only because coverage became not-extracted is unverified, never resolved. |
+| `extract_key_fields` | Structured key fields from one document (name, cap/total, deposit, duration, qualifications) with evidence lines, parsed submission/opening deadlines, and rejection-clause sentences — for deadline reminders and one-page summaries. Not-extracted fields are absent, never reported as missing. |
 | `demo` | Built-in fictional tender/bid pair with seeded problems. No file needed; verifies the server end to end. |
 
 Each call returns a human-readable Markdown report **and**
@@ -104,6 +106,12 @@ instead of re-parsing prose.
 > documents, use the standalone
 > [TenderGuard-CN CLI](https://github.com/arcstanx-dot/tenderguard-cn)
 > unless your agent environment is approved for such data.
+>
+> File-access boundary: file parameters are read with the permissions
+> of the account running this server — absolute paths, `../` and
+> symlinks are followed, there is no built-in directory sandbox. Only
+> point it at documents you intend the agent to read, and run it under
+> a restricted account if that matters in your environment.
 
 ## What it checks
 
@@ -116,7 +124,8 @@ overrides for deadline and cap, with conflicts escalated to humans
 instead of auto-picked · multi-lot guards that refuse cross-lot
 comparisons.
 
-Formats: PDF, DOCX, XLSX, TXT, Markdown, CSV. Scanned-image PDFs have no
+Formats: TXT, Markdown, CSV out of the box; PDF, DOCX, XLSX with the
+`[all]` extra (see setup above). Scanned-image PDFs have no
 text layer and are reported as incompletely parsed — never as passed.
 
 ## Agent Skill included
@@ -129,7 +138,7 @@ agent's skills directory alongside the MCP config.
 ## The TenderGuard family
 
 - [tenderguard-cn](https://github.com/arcstanx-dot/tenderguard-cn) — the
-  engine: CLI + Python library, 189 tests, on PyPI.
+  engine: CLI + Python library, 207 tests, on PyPI.
 - [tenderguard-desktop](https://github.com/arcstanx-dot/tenderguard-desktop) — offline GUI for non-technical bid staff.
 - [tenderguard-action](https://github.com/arcstanx-dot/tenderguard-action) — the same checks as a GitHub Action in CI.
 - **tenderguard-mcp** (this repo) — the engine as MCP tools for agents.
@@ -152,6 +161,21 @@ pytest
 The server is stdlib-only JSON-RPC 2.0 over stdio
 (`initialize` / `ping` / `tools/list` / `tools/call`); the only runtime
 dependency is `tenderguard-cn`.
+
+## Contributing
+
+Contributions welcome — start with [CONTRIBUTING.md](CONTRIBUTING.md)
+(ground rules + redaction red lines: never paste real bid documents),
+then open an [issue](https://github.com/arcstanx-dot/tenderguard-mcp/issues)
+or a PR. One change per PR, with a real test; new checks belong in the
+[tenderguard-cn](https://github.com/arcstanx-dot/tenderguard-cn) engine
+as rules, this repo stays a thin MCP adapter.
+
+<!-- M8ven badge placeholder: this server is listed on M8ven. Adding the
+     official M8ven badge here can upgrade the listing to Verified
+     Publisher. The exact badge code must be copied from the M8ven
+     dashboard — do not hand-write a badge URL. Replace this comment
+     with that official snippet when claiming it. -->
 
 ## License
 

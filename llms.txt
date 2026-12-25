@@ -4,11 +4,11 @@
 
 ## Facts
 
-- Version: 0.1.0 (GitHub Release; not yet on PyPI — install from source, see below)
+- Version: 0.2.0 (unreleased; latest GitHub Release 0.1.0, not yet on PyPI — install from source, see below)
 - License: MIT
 - Language/runtime: Python >= 3.10; stdlib-only JSON-RPC 2.0 over stdio; only runtime dependency is the `tenderguard-cn` engine (on PyPI)
-- Tests: 26 automated tests
-- Protocol: Model Context Protocol (stdio); works with Claude, Codex, ChatGPT and other MCP hosts
+- Tests: 55 automated tests
+- Protocol: Model Context Protocol (stdio); works with Claude, Codex and other MCP hosts that can launch a local stdio server (remote-only connectors cannot launch it directly)
 - Also ships an Agent Skill: `skills/tenderguard-mcp/SKILL.md`
 
 ## Tools
@@ -16,6 +16,7 @@
 - `check_document` — single tender/bid document checks (placeholders, figures-vs-words amounts, formal requirements)
 - `compare_documents` — tender vs. bid item by item, with coverage table and two-sided evidence; supports amendments and extra bid files
 - `diff_revisions` — revision risk diff: after a clarification and a bid revision, reports resolved / newly introduced / persistent / unverifiable risks with before/after evidence. A risk that vanishes only because coverage dropped is "unverified", never "resolved"
+- `extract_key_fields` — structured key fields (name, cap/total, deposit, duration, qualifications) with evidence lines, parsed submission/opening deadlines, rejection-clause sentences; not-extracted fields are absent, never reported as missing
 - `demo` — built-in fictional tender/bid pair; verifies the server end to end with no real file
 
 Each call returns a human-readable Markdown report plus `structuredContent` JSON (counts, rule IDs, evidence, coverage) so agents reason over exact numbers.
@@ -34,7 +35,7 @@ Language models miss exact numeric mismatches (e.g. ¥1,250,000 in figures vs. �
 
 ## Ecosystem (same maintainer)
 
-- Engine/CLI: https://github.com/arcstanx-dot/tenderguard-cn (189 tests, PyPI)
+- Engine/CLI: https://github.com/arcstanx-dot/tenderguard-cn (207 tests, PyPI)
 - MCP Server + Agent Skill (this repo): https://github.com/arcstanx-dot/tenderguard-mcp
 - Offline desktop GUI: https://github.com/arcstanx-dot/tenderguard-desktop
 - GitHub Action: https://github.com/arcstanx-dot/tenderguard-action

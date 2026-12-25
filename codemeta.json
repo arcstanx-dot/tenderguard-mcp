@@ -3,7 +3,7 @@
   "@type": "SoftwareSourceCode",
   "name": "TenderGuard MCP",
   "description": "MCP server giving AI agents a deterministic offline linter for Chinese tender and bid documents.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "license": "https://spdx.org/licenses/MIT",
   "codeRepository": "https://github.com/arcstanx-dot/tenderguard-mcp",
   "programmingLanguage": "Python",

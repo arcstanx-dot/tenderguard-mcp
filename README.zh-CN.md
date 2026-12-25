@@ -17,8 +17,9 @@
 被废。
 
 TenderGuard MCP 是一个 [MCP](https://modelcontextprotocol.io) Server，
-把这类检查交给确定性规则，而不是模型感觉。Claude、Codex、ChatGPT
-等 MCP 宿主调用四个工具；检查**全程离线**在本机运行——不上传、
+把这类检查交给确定性规则，而不是模型感觉。Claude、Codex 等能启动本地 stdio
+Server 的 MCP 宿主调用五个工具（ChatGPT 这类仅远程连接器无法直接
+启动本地 Server）；检查**全程离线**在本机运行——不上传、
 不要 API Key、没有模型参与判定——每条发现都带双向原文证据行号。
 
 ![真实 diff_revisions 运行：超限价风险已消除，大小写不一致为新增](docs/terminal-diff.png)
@@ -65,6 +66,7 @@ command = "tenderguard-mcp"
 | `check_document` | 检查单份招标/投标文件（路径或文本）：废标条款扫描、金额大小写、一致性冲突、占位符残留、形式要件；角色自动识别。 |
 | `compare_documents` | 招标 vs 投标逐项对照：名称/编号/标段、总价 vs 限价、大小写金额、工期、有效期、保证金、关键人员、占位符——覆盖表 + 双向证据；支持答疑变更、附加投标文件、标段指定、严格模式。 |
 | `diff_revisions` | **改版风险 Diff**：改版前 vs 改版后投标稿对照招标文件（+答疑），输出已消除/新增/仍存在/未核实风险，附改版前后证据行。风险若因未抽到而消失，报未核实、绝不算已消除。 |
+| `extract_key_fields` | 从单份文件抽取结构化关键字段（名称、限价/总价、保证金、工期、资质）带证据行号，解析投标截止/开标时间，列出废标条款句——做截止提醒和一页摘要用。未抽到的字段不出现，绝不报成缺失。 |
 | `demo` | 内置虚构招标/投标样例，故意埋了问题；无需文件，验证服务全链路。 |
 
 每次调用同时返回 Markdown 报告和 `structuredContent` JSON
@@ -86,6 +88,10 @@ command = "tenderguard-mcp"
 > 其模型服务商。敏感文件请用独立的
 > [TenderGuard-CN CLI](https://github.com/arcstanx-dot/tenderguard-cn)
 > 检查，除非你的 agent 环境已被批准处理此类数据。
+>
+> 文件访问边界：文件参数以运行本 Server 的账户权限读取——绝对路径、
+> `../`、符号链接都会跟随，没有内置目录沙箱。只指向你打算让 agent
+> 读取的文件；环境敏感时请用受限账户运行。
 
 ## 检查什么
 
@@ -95,7 +101,8 @@ command = "tenderguard-mcp"
 （签字/盖章/偏离表检出）· 答疑变更对截止时间与限价的覆盖，
 冲突时升级人工确认而非自动取舍 · 多标段护栏，拒绝跨标段比较。
 
-格式：PDF、DOCX、XLSX、TXT、Markdown、CSV。扫描件 PDF 无文本层，
+格式：TXT、Markdown、CSV 开箱可用；PDF、DOCX、XLSX 需 `[all]`
+扩展（见上方安装）。扫描件 PDF 无文本层，
 会报告为解析不完整——绝不当通过。
 
 ## 附带 Agent Skill
@@ -128,6 +135,19 @@ pytest
 服务器是纯标准库 JSON-RPC 2.0 over stdio
 （`initialize` / `ping` / `tools/list` / `tools/call`），运行时唯一
 依赖是 `tenderguard-cn`。
+
+## 参与贡献
+
+欢迎贡献——先看 [CONTRIBUTING.md](CONTRIBUTING.md)（规矩 + 脱敏红线：
+真实标书绝不贴进 issue/PR），再开
+[issue](https://github.com/arcstanx-dot/tenderguard-mcp/issues) 或 PR。
+一个 PR 只做一件事并附真实测试；新检查规则进
+[tenderguard-cn](https://github.com/arcstanx-dot/tenderguard-cn) 引擎，
+本仓库保持薄 MCP 适配层。
+
+<!-- M8ven 徽章占位：本 Server 已被 M8ven 收录，在此加入 M8ven 官方
+     徽章可升 Verified Publisher。确切徽章代码须从 M8ven 后台复制，
+     不要手写徽章 URL；认领时用官方片段替换本注释。 -->
 
 ## 许可
 
