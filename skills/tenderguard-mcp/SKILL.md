@@ -1,6 +1,6 @@
 ---
 name: tenderguard-mcp
-description: 通过 MCP 工具离线检查中文招标/投标文件。当用户让 agent 审标书、查废标风险、核对投标文件与招标文件是否一致（招投标对照）、检查金额大小写/工期/有效期/占位符等机械错误，且环境里有 tenderguard-mcp 的 check_document / compare_documents / diff_revisions / demo 工具时使用。文件只在本机处理，不上传、不调外部 API。
+description: 通过 MCP 工具离线检查中文招标/投标文件。当用户让 agent 审标书、查废标风险、核对投标文件与招标文件是否一致（招投标对照）、检查金额大小写/工期/有效期/占位符等机械错误，且环境里有 tenderguard-mcp 的 check_document / compare_documents / diff_revisions / extract_key_fields / demo 工具时使用。文件只在本机处理，不上传、不调外部 API。
 ---
 
 # TenderGuard MCP：让 agent 调用确定性标书检查
@@ -27,6 +27,7 @@ tenderguard-mcp 把离线确定性规则引擎暴露成 MCP 工具。分工守�
 | 有答疑/澄清/变更文件 | `compare_documents` 带 `amendment_paths` |
 | 多文件投标（商务/技术/报价分开） | `compare_documents` 带 `bid_extra_paths` |
 | 答疑后改了标书 / 两版投标稿对照 | `diff_revisions`（答疑刚落地用 `amendment_applies_to=after`，答疑已生效、只改投标稿用 `both`）；汇报已消除/新增/仍存在/未核实，未核实绝不说成已消除 |
+| 只抽关键字段/截止时间做提醒或摘要 | `extract_key_fields`（path 或 text）；未抽到的字段不等于缺失，汇报时明说 |
 | 验证工具可用 / 给用户看报告长什么样 | `demo`（内置虚构样例） |
 
 优先传文件 `path`（PDF/DOCX/XLSX/TXT/MD/CSV，本地读取）；只有文本时
