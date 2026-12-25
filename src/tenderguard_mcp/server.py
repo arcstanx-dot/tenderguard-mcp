@@ -17,6 +17,8 @@ from .tools import TOOLS, ToolError, call_tool
 SUPPORTED_PROTOCOLS = ["2025-03-26", "2024-11-05"]
 DEFAULT_PROTOCOL = "2024-11-05"
 
+MAX_FRAME_BYTES = 64 * 1024 * 1024  # one stdio line; documents are text
+
 # JSON-RPC 2.0 error codes
 PARSE_ERROR = -32700
 INVALID_REQUEST = -32600
@@ -33,19 +35,52 @@ def _error(req_id, code: int, message: str) -> dict:
     return {"jsonrpc": "2.0", "id": req_id, "error": {"code": code, "message": message}}
 
 
-def handle_message(message) -> dict | None:
-    """Handle one decoded JSON-RPC message; None means no reply."""
+def _valid_id(req_id) -> bool:
+    # MCP request IDs are strings or integers; null and bool are not.
+    return isinstance(req_id, str) or (
+        isinstance(req_id, int) and not isinstance(req_id, bool))
+
+
+def handle_message(message) -> dict | list | None:
+    """Handle one decoded JSON-RPC message; None means no reply.
+
+    A list is a JSON-RPC batch (allowed by the protocol versions this
+    server negotiates): each entry is handled, notifications produce
+    no entry, and an all-notification batch produces no reply.
+    """
+    if isinstance(message, list):
+        if not message:
+            return _error(None, INVALID_REQUEST, "Invalid Request: empty batch")
+        replies = [r for r in (handle_message(m) for m in message) if r is not None]
+        return replies or None
     if not isinstance(message, dict) or message.get("jsonrpc") != "2.0":
         return _error(None, INVALID_REQUEST, "Invalid Request: expected JSON-RPC 2.0 object")
-    method = message.get("method")
-    req_id = message.get("id")
     is_notification = "id" not in message
+    req_id = message.get("id")
+    if not is_notification and not _valid_id(req_id):
+        return _error(None, INVALID_REQUEST, "Invalid Request: id must be a string or integer")
+    method = message.get("method")
+    if not isinstance(method, str):
+        return None if is_notification else _error(
+            req_id, INVALID_REQUEST, "Invalid Request: method must be a string")
+    if "params" in message and not isinstance(message["params"], dict):
+        return None if is_notification else _error(
+            req_id, INVALID_PARAMS, "params must be an object")
     params = message.get("params") or {}
-    if not isinstance(params, dict):
-        return None if is_notification else _error(req_id, INVALID_PARAMS, "params must be an object")
+    if is_notification:
+        return None  # notifications never get a reply, initialize included
 
     if method == "initialize":
         requested = params.get("protocolVersion")
+        client = params.get("clientInfo")
+        if not isinstance(requested, str) \
+                or not isinstance(params.get("capabilities"), dict) \
+                or not isinstance(client, dict) \
+                or not isinstance(client.get("name"), str) \
+                or not isinstance(client.get("version"), str):
+            return _error(req_id, INVALID_PARAMS,
+                          "initialize requires protocolVersion, capabilities "
+                          "and clientInfo {name, version}")
         protocol = requested if requested in SUPPORTED_PROTOCOLS else DEFAULT_PROTOCOL
         return _result(req_id, {
             "protocolVersion": protocol,
@@ -59,8 +94,6 @@ def handle_message(message) -> dict | None:
                 "coverage must be reported as incomplete, never as passed."
             ),
         })
-    if is_notification:
-        return None  # notifications/initialized and friends
     if method == "ping":
         return _result(req_id, {})
     if method == "tools/list":
@@ -69,6 +102,10 @@ def handle_message(message) -> dict | None:
         name = params.get("name")
         if not isinstance(name, str):
             return _error(req_id, INVALID_PARAMS, "tools/call requires a tool name")
+        if name not in {t["name"] for t in TOOLS}:
+            return _error(req_id, INVALID_PARAMS, f"Unknown tool: {name}")
+        if "arguments" in params and not isinstance(params["arguments"], dict):
+            return _error(req_id, INVALID_PARAMS, "arguments must be an object")
         try:
             structured, markdown = call_tool(name, params.get("arguments") or {})
         except ToolError as exc:
@@ -79,7 +116,8 @@ def handle_message(message) -> dict | None:
         except Exception as exc:  # engine bug: surface, never crash the server
             print(f"tenderguard-mcp: tool {name} failed: {exc!r}", file=sys.stderr)
             return _result(req_id, {
-                "content": [{"type": "text", "text": f"内部错误：{exc}"}],
+                "content": [{"type": "text",
+                             "text": "内部错误：工具执行失败，详情见服务器 stderr 日志"}],
                 "isError": True,
             })
         return _result(req_id, {
@@ -94,20 +132,34 @@ def serve(stdin=None, stdout=None) -> int:
     """Read newline-delimited JSON-RPC from stdin until EOF."""
     stdin = stdin if stdin is not None else sys.stdin
     stdout = stdout if stdout is not None else sys.stdout
-    for line in stdin:
-        line = line.strip()
+    while True:
+        line = stdin.readline(MAX_FRAME_BYTES + 1)
         if not line:
-            continue
-        try:
-            message = json.loads(line)
-        except json.JSONDecodeError:
-            response = _error(None, PARSE_ERROR, "Parse error")
+            return 0
+        if len(line) > MAX_FRAME_BYTES and not line.endswith("\n"):
+            # Oversized frame: drain to the newline, fail this frame
+            # only, and keep serving the next one.
+            while line and not line.endswith("\n"):
+                line = stdin.readline(MAX_FRAME_BYTES + 1)
+            response = _error(None, PARSE_ERROR, "Parse error: frame too large")
         else:
-            response = handle_message(message)
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                message = json.loads(line)
+            except (json.JSONDecodeError, RecursionError, ValueError):
+                # Deeply nested JSON and over-long integers must fail
+                # one frame, not kill the server.
+                response = _error(None, PARSE_ERROR, "Parse error")
+            else:
+                response = handle_message(message)
         if response is not None:
-            stdout.write(json.dumps(response, ensure_ascii=False) + "\n")
-            stdout.flush()
-    return 0
+            try:
+                stdout.write(json.dumps(response, ensure_ascii=False) + "\n")
+                stdout.flush()
+            except (BrokenPipeError, OSError):
+                return 0
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -120,7 +172,7 @@ def main(argv: list[str] | None = None) -> int:
             "tenderguard-mcp — MCP stdio server for TenderGuard-CN\n"
             "Usage: tenderguard-mcp [--version|--help]\n"
             "With no arguments it speaks MCP (JSON-RPC 2.0) over stdio.\n"
-            "Tools: check_document, compare_documents, demo. Fully offline."
+            f"Tools: {', '.join(t['name'] for t in TOOLS)}. Fully offline."
         )
         return 0
     if argv:
